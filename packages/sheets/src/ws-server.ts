@@ -5,6 +5,10 @@ import { SheetService } from "sheet-svc";
 //
 // import { ComputeService } from "compute-svc";
 
+// TODO: [Assignment 8] Add this import:
+//
+// import { LoadBalancer } from "./lb.ts";
+
 function createServer(
   svc: SheetService
 
@@ -16,12 +20,24 @@ function createServer(
   //
   // host: string, port: number
 
+  // ======== Assignment 8 ========
+  // TODO: replace the host and port parameters with the
+  //       following:
+  //
+  // lb: LoadBalancer
 ) {
 
   const subscribedRows: WeakMap<Connection, number> = new WeakMap();
 
   return function handler(msg: ClientMessage, source: Connection, peers: Connection[]) {
     const sheetId = source.channel;
+
+    // ========= Assignment 8 ========
+    // TODO: get the host and port to use for the next request by calling
+    //        `lb.chooseTarget()`
+    //
+    // const {host, port} = ...
+
 
     switch (msg[0]) {
       case "PATCH_CELL_DATA": {

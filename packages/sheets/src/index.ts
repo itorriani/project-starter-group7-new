@@ -32,11 +32,24 @@ import { readCSV } from "./csv.ts";
 //   import websockets from "./websockets.ts"
 //   import wsServer from "./ws-server.ts";
 
-const port = process.env.PORT || 3000;
+// TODO: [Assignment 8] add this import:
+//
+//   import { LoadBalancer } from "./lb.ts";
 
+const port = process.env.PORT || 3000;
 const host = process.env.APP_IP || "0.0.0.0";
-const computeHost = process.env.COMPUTE_IP || host;
-const computePort = process.env.COMPUTE_PORT || "3002";
+
+// Get the IP:Port for both compute services from environment
+const computeHost1 = process.env.COMPUTE_IP_1 || "0.0.0.0";
+const computePort1 = parseInt(process.env.COMPUTE_PORT_1 || "3002");
+const computeHost2 = process.env.COMPUTE_IP_2 || "0.0.0.0";
+const computePort2 = parseInt(process.env.COMPUTE_PORT_2 || "3004");
+
+// TODO: [Assignment 8] Create a load balancer for the two
+//     compute hosts. See lb.ts for the format of the
+//     configuration object.
+//
+// const computeLB = new LoadBalancer(...);
 
 const useSPA = !!process.env.STATIC;
 const publicDir = path.resolve("public");
@@ -83,6 +96,9 @@ app.use(express.urlencoded()); // for parsing application/x-www-form-urlencoded
 //       line to proxy those to the compute service
 //
 // app.use("/api", apiProxy(computeHost, parseInt(computePort)));
+
+// TODO: [Assignment 8] Replace the arguments to `apiProxy` in the
+//       previous line, to pass it the LoadBalancer created above.
 
 if (useSPA) {
   // Explicitly send public/index.html for /, regardless of STATIC value
@@ -206,3 +222,7 @@ app.listen(port, () => {
 // TODO: [Assignment 7] Update the above wsServer to pass it
 //     the IP and Port for the Compute Host. See ws-server.ts
 //     for more changes there.
+
+// TODO: [Assignment 8] Update the above wsServer (again)
+//     passing it the Load Balancer instead of a specific IP
+//     and port
