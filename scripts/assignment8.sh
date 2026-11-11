@@ -22,6 +22,6 @@ podman run -d --ip $COMPUTE_IP_2 -e "STORAGE_*" -e "MQUEUE_*" \
   -e "COMPUTE_IP=$COMPUTE_IP_2" -e "COMPUTE_PORT=$COMPUTE_PORT_2" \
   --network bridge --cgroups=disabled \
   -v `pwd`:/home/dev -w /home/dev docker.io/library/node npm run start:compute
-podman run -d --ip $APP_IP -p 3000:3000 -e "APP_*" -e "COMPUTE_*" \
+podman run -d --ip $APP_IP -p 3456:3000 -e "APP_*" -e "COMPUTE_*" \
   --network bridge --cgroups=disabled \
   -v `pwd`:/home/dev -w /home/dev docker.io/library/node npm run start:sheets
