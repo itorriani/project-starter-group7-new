@@ -49,6 +49,16 @@ export class SheetCache extends InMemorySheetService {
     //        the cache manager
   }
 
+  // ======== Assignment 8 ========
+  //
+  // Whenever SheetCache is updated, we also need to notify
+  // the other SheetCaches in other compute instances that
+  // the value has changed. So you need to override the definition
+  // of `updateSheetValues` . Likewise, we will define
+  // `updateSheetFormulas` to make sure the formulas are updated
+  // in all caches.
+  //
+
   updateSheetValues(
     id: string,
     patch: Sparse<Value>
@@ -75,9 +85,23 @@ export class SheetCache extends InMemorySheetService {
     return this.updateLocalFormulas(id, patch)
   }
 
+  // ======== Assignment 8 ========
+  //
+  // We are extending SheetService, and will soon override the
+  // definition of `updateSheetValues` to also send messages to
+  // the other caches. But we still need access to functions
+  // which only affect the local caches. So you will need to
+  // define two new methods. (We called these methods above)
+  //
+  // - updateLocalValues
+  // - updateLocalFormulas
+
   updateLocalValues(id: string, values: Sparse<Value>) {
-    const result = super.updateSheetValues(id, values);
-    return result;
+    // TODO: [Assignment 8] call InMemorySheetService's version
+    //         of updateSheetValues and return the result. You
+    //         can access the method by using `super` instead of `this`
+    //
+    // return ...;
   }
 
   updateLocalFormulas(id: string, formulas: Sparse<string>) {
@@ -85,19 +109,21 @@ export class SheetCache extends InMemorySheetService {
     if ( sheet ) {
       if (!sheet.formulas) sheet.formulas = {};
 
-      // TODO: [Assignment 8] insert or update `sheet.formulas`
-      //        with the new formulas. Mutate the sheet.formulas
-      //        object (DO NOT assign a new object to sheet.formulas)
+      // TODO: [Assignment 8] Add each of the formulas to
+      //        `sheets.formulas`. (Hint: you've written this
+      //        code already in `updatesheetValuesRemote` below.
+      //        Find that code and move it here.)
     }
 
     // TODO: [Assignment 8] create a Sparse<Value> with all cells
     //        that now have formulas, setting the value to pending.
-    //        Hint: see below where we did this previously.
+    //        (Hint: find your code in `updateValuesRemote` and
+    //         move it here.)
     const pendingValues: Sparse<Value> = {}; // <- your code here
 
     // TODO: [Assignment 8] Call `this.updateLocalValues`
     //        to set the values to pending where there are
-    //        new formulas
+    //        new formulas, (Hint, again move the code from below.)
 
     return formulas;
   }
@@ -263,6 +289,16 @@ export class SheetCache extends InMemorySheetService {
           //       may do this by looping through all entries
           //       in `formulas`. Or, for a quick way, look up the
           //       JS function `Object.assign()`
+          //
+          // TODO: [Assignment 8] Remove the above code if you haven't
+          //      already. (It should now be in `updateLocalFormulas`)
+          //
+          // TODO: [Assignment 8] Any formulas that were added or modified
+          //      to be changed in the local cache, as well as any other
+          //      caches, using the cache manager. We defined updateSheetFormulas
+          //      above to do just that, so call it here.
+          //
+          // this...
         }
 
         // Remove formulas which have changed to values
@@ -279,6 +315,10 @@ export class SheetCache extends InMemorySheetService {
         //       that are now pending calculation.
         //
         // this. ... ; // call a method on SheetService
+
+        // TODO: [Assignment 8] Remove the above call and the definition of
+        //      `pendingValues` if you haven't already. They are now done in
+        //      `updateLocalFormulas`
 
         // Resolve the promise with the new values and formulas
         if ("formulas" in changes) {
