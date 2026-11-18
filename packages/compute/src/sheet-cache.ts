@@ -112,17 +112,17 @@ export class SheetCache extends InMemorySheetService {
       //        code already in `updatesheetValuesRemote` below.
       //        Find that code and move it here.)
 
-      // TODO: [Assignment 8] create a Sparse<Value> with all cells
-      //        that now have formulas, setting the value to pending.
-      //        (Hint: find your code in `updateValuesRemote` and
-      //         move it here.)
-      const pendingValues: Sparse<Value> = {}; // <- your code here
-
-      // TODO: [Assignment 8] Call `this.updateLocalValues`
-      //        to set the values to pending where there are
-      //        new formulas, (Hint, again move the code from below.)
-
     }
+
+    // TODO: [Assignment 8] create a Sparse<Value> with all cells
+    //        that now have formulas, setting the value to pending.
+    //        (Hint: find your code in `updateValuesRemote` and
+    //         move it here.)
+    const pendingValues: Sparse<Value> = {}; // <- your code here
+
+    // TODO: [Assignment 8] Call `this.updateLocalValues`
+    //        to set the values to pending where there are
+    //        new formulas, (Hint, again move the code from below.)
 
     return formulas;
   }
