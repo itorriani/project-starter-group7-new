@@ -21,8 +21,7 @@ export class DAGComputeService implements ComputeService {
   }
 
   updateFormulas(sheetId: string, formulas: Sparse<string>): Sparse<Value> {
-    const dag = this.getGraph(sheetId);
-    addToDAG(dag, formulas);
+    this.updateDAG(sheetId, formulas);
     const formulaKeys = Object.keys(formulas) as RCKey[];
     return this.computeCells(sheetId, formulaKeys);
   }
@@ -85,10 +84,14 @@ export class DAGComputeService implements ComputeService {
     return cache;
   }
 
-  updateCache(sheetId: string, values: Sparse<Value>): Sparse<Value> {
+  updateCache(sheetId: string, values: Sparse<Value>) {
     const cache = this.getCache(sheetId);
     if (!cache) return {};
     Object.assign(cache, values);
-    return values;
+  }
+
+  updateDAG(sheetId: string, formulas: Sparse<string>) {
+    const dag = this.getGraph(sheetId);
+    addToDAG(dag, formulas);
   }
 }

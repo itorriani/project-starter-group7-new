@@ -24,20 +24,18 @@ export class SheetCache extends InMemorySheetService {
 
   // TODO: [Assignment 8] uncomment here to declare a
   //         CacheManager for the SheetCache
-  // manager: CacheManager;
+  // manager: CacheManager | null;
 
   constructor(
     host: string, port: number
-    // TODO: [Assignment 8] accept two more parameters,
-    //        the IP/hostname (string) and port (number)
-    //        of the mqueue service
-
   ) {
     super();
     this.baseUrl = `http://${host}:${port}/api/sheets`;
+  }
 
-    // TODO: [Assignment 8] initialize this.manager with
-    //        a new CacheManager object
+  // add a CacheManager to an already constructed SheetCache
+  addManager(manager: CacheManager) {
+    this.manager = manager;
   }
 
   // Loads the cache with a new sheet. Used to store
@@ -46,7 +44,7 @@ export class SheetCache extends InMemorySheetService {
     this.storedSheets[id] = sheet;
 
     // TODO: [Assignment 8] call `subscribeSheet` on
-    //        the cache manager
+    //        the cache manager (if not null)
   }
 
   // ======== Assignment 8 ========
@@ -64,10 +62,10 @@ export class SheetCache extends InMemorySheetService {
     patch: Sparse<Value>
   ) {
     // TODO: [Assignment 8] call `updateRemoteValues`
-    //        on the cache manager.  This will make sure
+    //        on the cache manager (if not null).  This will make sure
     //        all the other caches are in sync with this one
     //
-    // this.manager.updateRemoteValues(...)
+    // this.manager...
 
     return this.updateLocalValues(id, patch)
   }
@@ -77,10 +75,10 @@ export class SheetCache extends InMemorySheetService {
     patch: Sparse<string>
   ) {
     // TODO: [Assignment 8] call `updateRemoteFormulas`
-    //        on the cache manager.  This will make sure
+    //        on the cache manager (if not null).  This will make sure
     //        all the other caches are in sync with this one
     //
-    // this.manager.updateRemoteFormulas(...)
+    // this.manager...
 
     return this.updateLocalFormulas(id, patch)
   }

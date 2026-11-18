@@ -1,7 +1,8 @@
 import net, { Socket } from "net";
-import { Sparse, Value } from "@poly-sheets/types";
+import { RCKey, SerializedValue, Sparse, Value } from "@poly-sheets/types";
 import { Client, MessageFromClient, MessageToClients } from "mqueue/client";
 import { SheetCache } from "./sheet-cache.ts";
+import { DAGComputeService } from "compute-svc";
 
 // CacheManager keeps an in-memory cache of sheet data
 // in sync with caches in other processes. It does this
@@ -11,13 +12,19 @@ import { SheetCache } from "./sheet-cache.ts";
 //
 export class CacheManager {
   sheetCache: SheetCache;
+  computeSvc: DAGComputeService;
   client: Client;
   subscribedSheets: Set<string> = new Set();
 
-  constructor(cache: SheetCache, qhost: string, qport: number) {
+  constructor(
+    cache: SheetCache,
+    compSvc: DAGComputeService,
+    qhost: string, qport: number
+  ) {
     const socket = new Socket();
     this.client = new Client(socket);
     this.sheetCache = cache;
+    this.computeSvc = compSvc;
 
     socket.connect(qport, qhost, () => {
       socket.on("data", (data: string | Buffer) => {
@@ -55,11 +62,22 @@ export class CacheManager {
     console.log("Cache manager got:", JSON.stringify(msg));
     switch (cmd) {
       case "UPDATE_VALUES": {
-        const patch = rest[0] as Sparse<Value>;
+        const patch = rest[0] as Sparse<SerializedValue>;
+
+        // TODO: [Assignment 8] The message contains SerializedValues,
+        //       which need to be converted to Values. You've done this
+        //       several times before...
+        //
+        const values: Sparse<Value> = {}; // <-- replace this
 
         // TODO: [Assignment 8] Update the cell values
         //        in the local cache using values from the patch
+        //
+        // this.sheetCache...
 
+        // the compute service has its own caching going on,
+        // which we need to keep in sync :(
+        this.computeSvc.updateCache(sheetId, values);
         break;
       }
       case "UPDATE_FORMULAS": {
@@ -67,7 +85,12 @@ export class CacheManager {
 
         // TODO: [Assignment 8] Update the formulas
         //        in the local cache using strings from the patch
+        //
+        // this.sheetCache...
 
+        // the compute service has its own caching going on,
+        // which we need to keep in sync :(
+        this.computeSvc.updateDAG(sheetId, patch);
         break;
       }
       default:
@@ -80,7 +103,7 @@ export class CacheManager {
   //
   // updateRemoteValues
   // updateRemoteFormulas
-  // 
+  //
   updateRemoteValues(sheetId: string, patch: Sparse<Value>) {
     // TODO: [Assignment 8] send an "UPDATE_VALUES" message, using
     //       the mqueue client interface.

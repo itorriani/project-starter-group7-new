@@ -2,6 +2,7 @@ import express, { Request, Response } from "express";
 import { SheetCache } from "./sheet-cache.ts";
 import { DAGComputeService } from "compute-svc";
 import createRouter from "./api.ts";
+import { CacheManager } from "./cache-manager.ts";
 
 const port = process.env.COMPUTE_PORT || "3002";
 const host = process.env.COMPUTE_IP || "0.0.0.0";
@@ -14,11 +15,14 @@ const mqueuePort = process.env.MQUEUE_PORT || "3099";
 
 const app = express();
 const sheetCache = new SheetCache(
-  storageHost, parseInt(storagePort),
-  // TODO: [Assignment 8] add two more arguments when creating
-  //       the SheetCache: the IP and port for the mqueue server
+  storageHost, parseInt(storagePort)
 );
 const computeService = new DAGComputeService(sheetCache);
+const cacheManager = new CacheManager(
+  sheetCache, computeService,
+  mqueueHost, parseInt(mqueuePort)
+);
+sheetCache.addManager(cacheManager);
 
 app.use("/api", createRouter(
   computeService,
