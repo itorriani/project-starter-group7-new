@@ -60,7 +60,7 @@ export class SheetCache extends InMemorySheetService {
   updateSheetValues(
     id: string,
     patch: Sparse<Value>
-  ) {
+  ) : Sparse<Value> | undefined {
     // TODO: [Assignment 8] call `updateRemoteValues`
     //        on the cache manager (if not null).  This will make sure
     //        all the other caches are in sync with this one
@@ -94,7 +94,7 @@ export class SheetCache extends InMemorySheetService {
   // - updateLocalValues
   // - updateLocalFormulas
 
-  updateLocalValues(id: string, values: Sparse<Value>) {
+  updateLocalValues(id: string, values: Sparse<Value>) : Sparse<Value> | undefined {
     // TODO: [Assignment 8] call InMemorySheetService's version
     //         of updateSheetValues and return the result. You
     //         can access the method by using `super` instead of `this`
@@ -111,6 +111,7 @@ export class SheetCache extends InMemorySheetService {
       //        `sheets.formulas`. (Hint: you've written this
       //        code already in `updatesheetValuesRemote` below.
       //        Find that code and move it here.)
+
     }
 
     // TODO: [Assignment 8] create a Sparse<Value> with all cells
@@ -288,11 +289,12 @@ export class SheetCache extends InMemorySheetService {
           //       in `formulas`. Or, for a quick way, look up the
           //       JS function `Object.assign()`
           //
-          // TODO: [Assignment 8] Remove the above code if you haven't
+          // TODO: [Assignment 8] Remove the above code for adding each of
+          //      the formulas to `sheet.formulas` if you haven't
           //      already. (It should now be in `updateLocalFormulas`)
           //
-          // TODO: [Assignment 8] Any formulas that were added or modified
-          //      to be changed in the local cache, as well as any other
+          // TODO: [Assignment 8] Have any added/modified formulas
+          //      reflected in the local cache, as well as in any other
           //      caches, using the cache manager. We defined updateSheetFormulas
           //      above to do just that, so call it here.
           //
@@ -303,7 +305,8 @@ export class SheetCache extends InMemorySheetService {
         Object.keys(values).forEach((key) => {
           if (sheet.formulas && key as RCKey in sheet.formulas) {
             // TODO: remove the entry for `key` in `sheet.formulas`
-          });
+          }
+        });
 
         // A Sparse<Value> with all cells that have formulas:
         const pendingValues: Sparse<Value> = Object.fromEntries( Object.keys(formulas)

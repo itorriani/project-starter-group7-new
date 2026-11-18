@@ -34,7 +34,7 @@ export class CacheManager {
           this.handleMessage(JSON.parse(msg) as MessageToClients);
         }
       })
-    })``
+    })
   }
 
   subscribeSheet(sheetId: string) {
@@ -71,7 +71,7 @@ export class CacheManager {
         const values: Sparse<Value> = {}; // <-- replace this
 
         // TODO: [Assignment 8] Update the cell values
-        //        in the local cache using values from the patch
+        //        (in the local cache only!) using values from the patch
         //
         // this.sheetCache...
 
@@ -84,7 +84,7 @@ export class CacheManager {
         const patch = rest[0] as Sparse<string>;
 
         // TODO: [Assignment 8] Update the formulas
-        //        in the local cache using strings from the patch
+        //        (in the local cache only!) using strings from the patch
         //
         // this.sheetCache...
 

@@ -170,6 +170,10 @@ app.post("/app", (req: Request, res: Response) => {
     //       Move the following line to inside the `.then()` and
     //       edit it to use the id from the response.
 
+    // TODO: [Assignment 8]
+    //      Use the load balancer to determine which compute service to
+    //      communicate with here.
+
     res.redirect(`/app/${sheet.id}`)
   }
 });
