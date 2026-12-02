@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { newSheet, sparseKeyOf, Value } from "@poly-sheets/types";
+  import { newSheet, sparseKeyOf, Value, type Sparse } from "@poly-sheets/types";
   import { wsHandleChange, wsSubscribeChanges } from "./ws-client.ts";
   import { type Connection } from "./websocket.ts";
   import Cell from "./Cell.svelte";
@@ -8,98 +8,104 @@
   let error = $state("");
   const ROW_CHUNK_SIZE = 50;
 
-  // TODO: [Assignment 3] Declare variables `rowsLoaded`
-  //       and `totalRows`. Compute them from the `sheet`
-  //       data. Because we need these values to change
-  //       whenever the sheet data changes, you must
-  //       wrap the expressions with the `$derived()` rune:
-  //
-  // let rowsLoaded = $derived( /* code here  */ );
-  // let totalRows = $derived( /*  code here */ );
 
-  // path: /app/:id  --> ["", "app", "#######-####-..."]
+  let rowsLoaded = $derived(sheet.cells.length);
+  let totalRows = $derived(sheet.nrows);
+
+  
   const path = location.pathname.split("/");
 
-  // TODO: [Assignment 2] Declare a variable `sheetId`. Initialize it using
-  //       the $state() rune, and giving it the value of
-  //       `id` from the URL path
-  //
-  // let sheetId = ...
+  let sheetId = $state(path[2]);
 
   $effect(() => {
-    // TODO: Use the value of `sheetId` to construct a
-    //       the endpoint URL: /api/sheets/<id>. No
-    //       protocol or hostname required because
-    //       it's the same server we got this page from.
-    //
-    // const url = ...
-    //
-    // TODO: Use fetch() to make the request. That
-    //       returns a Promise<Response> so you will
-    //       need to use .then() (or await) to access
-    //       the Response object.
-    //
-    // fetch(url)
-    //   .then((res: Response) => {
 
-    // TODO: Check the status and if it's good (see 'ok'), return
-    //       the body `res.json()`. If the status isn't
-    //       good, throw an Error with a message saying
-    //       that such-and-such-ID sheet failed to be fetched,
-    //       along with the bad HTTP return status.
+    //incorporate limit
+    const url = `/api/sheets/${sheetId}?limit=${ROW_CHUNK_SIZE}`;
 
-    //   })
-    //   .then((json: unknown) => {
+    fetch(url)
+      .then((res: Response) => {
+        if (!res.ok){
+          throw new Error(`Sheet with id ${sheetId} cannot be found (HTTP ${res.status})`)
+        }
+        return res.json();
+      })
+      .then((json: unknown) => {
+        const { cells, nrows, columns, name, formulas } = json as { cells: SerializedValue[][], nrows: number, columns: string[], name: string, formulas: Sparse<string> };
 
-    // TODO: Construct a Sheet from the JSON body.  Because
-    //       class instances cannot be transferred over JSON,
-    //       you need to convert all the cell data into Value
-    //       objects. You may use the function `convertCellValues`
-    //       (defined in the <script> below)
-    //
-    //     const { cells } = json as { cells: SerializedValue[][] };
-    //     const cellValues = convertCellValues(cells);
+        const cellValues = convertCellValues(cells);
 
-    // TODO: Create a new sheet from `json`, replacing `cells`
-    //       with `cellValues`. Assign the replace
-    //       to the $state variable `sheet`
-    //
-    //     sheet = ... // new sheet with converted cells
-    //   })
-    //   .catch((err: Error) => {
-    //      error = err.message;
-    //    });
+          sheet = { ...sheet, name, columns, nrows, cells: cellValues, formulas };
 
-    // ======== Assignment 3 ========
-    //
-    // TODO: Modify the above `fetch` call by adding the `limit`
-    //       query parameter to the `url`. Use the value of
-    //       `ROW_CHUNK_SIZE` as the limit.
+      })
+      .catch((err: Error) => {
+        error = err.message;
+      });
   })
 
   let wsConnection: Connection | undefined;
 
-  // ======== Assignment 4 ========
+  function onChange(ref: AbsoluteReference, val: Value | string) {
+    if (val instanceof Value) {
+      sheet.cells[ref.row][ref.column] = val;
+    } else {
 
-  // TODO: write an $effect() which calls wsSubscribeChanges.
-  //       Use the relevant state variables above as arguments,
-  //       so the effect is re-executed if any of them change.
-  //       You will need two callback functions: the first,
-  //       should set `wsConnection` above; the second should
-  //       modify the referenced cell in `sheet.cells`
+      // if no formula sheet exists, create an empty one. 
+       if (!sheet.formulas) { sheet.formulas = {}; }
+
+       // stores in a table the cell row/col with the associated function
+       // represented as a string. >
+       sheet.formulas[sparseKeyOf(ref)] = val; 
+
+
+
+    }
+  }
+  $effect(() => {
+    wsSubscribeChanges(
+      sheetId,
+      rowsLoaded,
+      wsConnection,
+      (conn) => {
+        wsConnection = conn;
+      },
+      onChange
+    );
+  });
+
 
   // ======== Assignment 6 =========
+  //
+  // TODO: You need to modify the 'onChange' callback function you defined
+  //       just above this line, back during Assignment 4. Right now, this
+  //       callback function takes an AbsoluteRef and a second argument that
+  //       can be either a Value or a string. You've already handled the
+  //       Value case, which represents when the user is trying to change
+  //       the value stored in a certain cell of the spreadsheet. Now add
+  //       the code to handle the case where the second argument is a string,
+  //       representing a situation where the user is trying to edit the _formula_
+  //       being stored at a specific cell. This will involve modifying not the
+  //       the 'cells' array, but the 'formulas' sparse matrix (make sure your
+  //       code handles the case where 'formulas' is still set to 'undefined'!)
   //
   // TODO: define a $state variable to toggle the formulas
   //       on and off. The initial value should be false
   //
-  // let showFormulas = ...
+  
+  
+  let showFormulas = $state(false)
+
+
 
 </script>
 
 <main>
   <header>
     <h1>Poly-Sheets</h1>
+    <label>
+      <input type="checkbox" bind:checked={showFormulas} />
+      <span> Show Formulas </span>
+    </label> 
+
     <!--
       TODO: [ Assignment 6 ] Add a labeled checkbox bound to the value of
             `showFormulas`. Write an event handler so that
@@ -113,25 +119,25 @@
       <thead>
         <tr>
           <th></th>
-          <!--
-            TODO: [Assignment 2] Use a Svelte {#each} block to generate
-                  a <th> for every column. Put the column's
-                  *number* inside the <th>.
-           -->
+          {#each sheet.columns as val, num}
+            <th>{num}</th>
+          {/each}
         </tr>
         <tr>
           <th></th>
-          <!--
-            TODO: [Assignment 2] Use a Svelte {#each} block to generate
-                  a <th> for every column. Put the column's
-                  *name* inside the <th>.
-           -->
+          {#each sheet.columns as col}
+            <th> {col.toString()}</th>
+          {/each}
         </tr>
       </thead>
-      <tbody onchange={ (event: Event) => {
-        // TODO: [Assignment 3] handle change events by calling `handleChange`
-        //       (see the <script> at end of this file)
-
+      <tbody class={showFormulas ? "show-formulas" : "hide-formulas"} onchange={ (event: Event) => {
+        if (wsConnection) {
+          console.log("using wsHandleChange, connection:", wsConnection);
+          wsHandleChange(event, wsConnection, onChange);
+        } else {
+          console.log("wsConnection not set, falling back to HTTP");
+          handleChange(event, sheetId, sheet);
+        }
         // TODO: [Assignment 4] if wsConnection is set, call `wshandleChange`
         //       instead of handleChange
 
@@ -140,17 +146,21 @@
         //       if `showFormulas` is false, and class="show-formulas"
         //       if `showFormulas` is true.
       }}>
+        {#each sheet.cells as row, r}
+        <tr>
+          <th>{r}</th>
+          {#each row as value, c}
+            <Cell row={r} column={c} {value} 
+            
+            formula={ sheet.formulas
+                    ? sheet.formulas[sparseKeyOf({row: r, column: c})]
+                    : "" }
+             />
+
+          {/each}
+        </tr>
+        {/each}
         <!--
-          TODO: [Assignment 2] Use nested {#each} blocks to
-                generates the rows of data. Start each row
-                with a <th> that contains the row number.
-
-                For each cell in a row, DO NOT generate a <td>.
-                Instead, call the Cell component like this:
-
-                <Cell row={r} column={c}
-                  value={sheet.cells[r][c]}
-                  />
 
           TODO: [Assignment 6] add a formula= property to the
                 Cell component instance, like this:
@@ -166,27 +176,16 @@
     {/if}
   </section>
   <footer>
-    <span>{ sheet.name }</span>
-    <!-- ======== Assignment 3 ========
-
-      TODO: Add a second <span> here, containing either
-
-      {rowsLoaded}/{totalRows} rows loaded
-          OR
-      {totalRows} rows
-
-            depending on wheter all the rows have been
-            loaded or not. Hint: look at the Svelte
-            docs for  {#if } ... {:else} ... {/if}
-
-      TODO: Add a <button> inside the <span>. It
-            should only be displayed if there are
-            more rows waiting to be loaded. When
-            the button is clicked, call the
-            `loadMoreRows` function defined below
-
-            <button onclick={ /* event handler */ }>Load more</button>
-    -->
+    <span>{ sheet.name } </span>
+    <span>
+      {#if rowsLoaded < totalRows}
+        {rowsLoaded}/{totalRows} rows loaded
+        <!-- button for more rows -->
+        <button onclick={() => loadMoreRows(sheetId, sheet, ROW_CHUNK_SIZE)}> Load More Rows </button>
+      {:else}
+        {totalRows} rows
+      {/if}
+    </span>
   </footer>
 </main>
 
@@ -215,35 +214,31 @@
     sheet: Sheet,
     maxRows: number
   ): Promise<MoreRows> {
-    // ======== Assignment 3 ========
 
-    // TODO: compute the path portion and query parameters
-    //       of the URL here, and replace the empty strings
-    //       below:
-
-    const path = ``;
-    const start = ``;
-    const limit = ``;
+    //seperate parts of the url that are relevant
+    const path = `sheets/${sheetId}/cells`;
+    const start = `start=${sheet.cells.length}`;
+    const limit = `limit=${maxRows}`;
 
     return fetch(`/api/${path}?${start}&${limit}`)
       .then((res: Response) => {
-        // TODO: check the response status. If it's not
-        //       correct, throw an Error. On success,
-        //       return the body as a JSON object
+        if (!res.ok) {
+          throw new Error(`Failed to load rows`);
+        }
+        return res.json();
       })
       .then((json: unknown) => {
-        const { rows, count } = json as {count: number, rows: SerializedValue[][]};
-        // TODO: add the rows to the end of the sheet's cells.
-        //       It's fine (and in fact preferable) if you
-        //       mutate the cells array. As with the $effect you
-        //      wrote above, be sure to convert the row data to Values.
+        const moreRows = json as { count: number, rows: SerializedValue[][], formulas: Sparse<string> };
+        const newRows = convertCellValues(moreRows.rows);
+        for (const row of newRows) {
+          sheet.cells.push(row);
+        }
 
-        // ======== Assignment 6 ========
-        //
-        // TODO: If the json includes `formulas`, merge them with
-        //       the Sparse<string> `sheet.formulas`. DO NOT create
-        //       a new object and assign that to sheet.formulas.
-        //       Hint: look up the Object.assign() JavaScript function.
+        if (moreRows.formulas) {
+          if (!sheet.formulas) { sheet.formulas = {}; }
+          Object.assign(sheet.formulas, moreRows.formulas);
+}
+
       });
   }
 
@@ -251,83 +246,37 @@
     event: Event,
     sheetId: string,
     sheet: Sheet
-  ): Promise<SheetPatch> {
-    // ======== Assignment 3 ========
+  ): Promise<Sparse<Value>> {
 
-    // TODO: Find the `<input>` element which changed to trigger
-    //       this event. Hint: you will find it in the Event object,
-    //       though you will need to use `as HTMLInputElement` to
-    //       convince TypeScript it's actually an <input>
-    //
-    // const input = /* get from event */ as HTMLInputElement;
+    const input = event.target as HTMLInputElement;
+    const url = `/api/sheets/${sheetId}/cells`;
+    const value = Value.fromUserInput(input.value);
+    const key = input.name as RCKey;
+    const ref: AbsoluteReference = parseKey(key);
+    const oldValue: Value = sheet.cells[ref.row][ref.column];
 
-    // TODO: Compose the correct URL for our PATCH request
-    //
-    // const url = `/api/...`;
-
-    // TODO: Define `value`, the string or number entered by the user.
-    //       This is trickier than it sounds. `input.value` will
-    //       contain the value as a string. But if the user enters
-    //       a number, we want to convert it to a number. Hint:
-    //       the static method Value.fromUserInput can handle
-    //       this conversion for you
-    //
-    //  const value = ...
-
-    // TODO: Define `key`, which identifies this cell in
-    //       sparse patch format. This is made easier by way
-    //       we named our `<input>` elements. Basically, the
-    //       key is the input's name.
-    //
-    // const key = /* get name from input */ as RCKey;
-
-    // TODO: compute `ref` from the `key`. An AbsoluteReference
-    //       gives us the row and column of the cell.
-    //       We will need this when we update the local state.
-    //       Hint: look at the `parseKey()` function imported above
-    //
-    // const ref: AbsoluteReference = ...
-
-    // TODO: Save the old value of the cell referenced by `ref`.
-    //       We will need this in case the patch fails on the
-    //       server.
-    //
-    // const oldValue: Value = ...
-
-    // TODO: Build the `Sparse<Value>` object, which we
-    //       will send as the body of our request. It will have
-    //       just one entry, mapping `key`: `value`.
-    //
-    // const patch: Sparse<Value> = ...;
-
-    // TODO: Let the user know that their change is pending
-    //       communication with the server. Do this by creating
-    //       a `PendingValue` from `value` and assigning the cell
-    //       referenced by `ref` in `sheet.cells`
-    //
-    // ...
+    
+    const patch: Sparse<Value> = { [key]: value };
+    sheet.cells[ref.row][ref.column] = new PendingValue(value); //let user know req is pending
 
     return fetch(url, {
-      // TODO: build the options for the request. Fill in the
-      //       following:
-      //
-      // method: ...,
-      // headers: {
-      //    ...
-      // },
-      // body: ...
+  
+      method: "PATCH",
+      headers: {
+          "Content-Type": "application/json"
+       },
+       body: JSON.stringify(patch)
     }).then((res) => {
-      // TODO: check status, return JSON if ok, else throw
+      if (!res.ok){
+        throw new Error(`PATCH failed with status ${res.status}`);
+      }
+      return res.json();
     }).then((json: unknown) => {
-      // TODO: update the value of the one cell in sheet.cells
-      //
-      // ...
+      sheet.cells[ref.row][ref.column] = value;
+      return json as Sparse<Value>;
     }).catch((err) => {
-      // TODO: if the request failed, we want to remove
-      //       the value which the user entered, and restore
-      //       `input.value` from `oldValue`
-      //
-      // ...
+      sheet.cells[ref.row][ref.column] = oldValue;
+      input.value = String(oldValue);
       throw err;
     })
   }

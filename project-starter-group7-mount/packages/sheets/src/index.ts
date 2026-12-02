@@ -2,48 +2,28 @@ import express, { Request, Response } from "express";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { Sheet, WithId, newSheet } from "@poly-sheets/types";
-// TODO: [Assignment 5] replace the following with
-//       SQLiteSheetService
-import { InMemorySheetService } from "sheet-svc";
-// TODO: [Assignment 6] Add `FormulaSheetService` to the
-//       above import from `sheet-svc`
-
-// TODO [Assignment 6] import `DAGComputeService` from
-//       `compute-svc`
-
+import apiProxy from "./proxy.ts"
 import { readCSV } from "./csv.ts";
-import { viewSheet } from "./viewSheet.ts";
+import websockets from "./websockets.ts";
+import wsServer from "./ws-server.ts";
 
-// TODO: [Assignment 2] add this import:
-//
-//   import createRouter from "./api.ts"
-
-// TODO: [Assignment 4] add these imports:
-//
-//   import websockets from "./websockets.ts"
-//   import wsServer from "./ws-server.ts";
-
+  
 const port = process.env.PORT || 3000;
+
+const host = process.env.APP_IP || "0.0.0.0";
+const computeHost = process.env.COMPUTE_IP || host;
+const computePort = process.env.COMPUTE_PORT || "3002";
+
 const useSPA = !!process.env.STATIC;
 const publicDir = path.resolve("public");
 const staticDir = path.resolve(process.env.STATIC || "public");
 const templateDir = path.resolve(process.env.TEMPLATES || "public/templates");
 
 const app = express();
-// TODO: [Assignment 5] replace the following with
-//       SQLiteSheetService
-const sheetService = new InMemorySheetService();
 
-// TODO: [Assignment 6] redefine `sheetService` above
-//       by using `new FormulaSheetService`. This class
-//       requires that you pass the SQLiteSheetService
-//       to its constructor.
 
-// TODO: [Assignment 6] define `computeService` by using
-//       `new DAGComputeService`, and passing it
-//       the `sheetService` (above) to the constructor
-//
-// const computeService = ...
+// TODO: [Assignment 7] remove or comment out the above
+//       definitions for sheetService and computeService
 
 app.use(express.static(
   staticDir,
@@ -51,16 +31,8 @@ app.use(express.static(
 ));
 app.use(express.urlencoded()); // for parsing application/x-www-form-urlencoded
 
-// TODO: [Assignment 2] create a router by calling createRouter.
-//
-// const router = ...;
+app.use("/api", apiProxy(computeHost, parseInt(computePort)));
 
-// TODO: [Assignment 2] Have `app` use `router` to handle
-//       all requests which begin with `/api`. Note that 
-//       this cause the later "app.get("/app/:id..." call
-//       from Assignment 1 to have no effect.
-//
-// app.use( /*   */ );
 
 if (useSPA) {
   // Explicitly send public/index.html for /, regardless of STATIC value
@@ -70,8 +42,7 @@ if (useSPA) {
 
   // Send index.html in STATIC directory for any route starting with /app
   app.get(/\/app(.*)/, (req: Request, res: Response) => {
-    // TODO: [Assignment 2] Complete this endpoint, following the
-    //       example above, except use `staticDir` in place of `publicDir`
+    res.sendFile("index.html", { root: staticDir });
   });
 }
 
@@ -85,62 +56,48 @@ app.post("/app", (req: Request, res: Response) => {
     const name = sheetName || "New Sheet";
 
     const sheet = newSheet(columns, rows, name);
-
-    const stored = sheetService.addSheet(sheet);
-    redirectToSheet(stored);
+    redirectToSheet(sheet);
 
   } else {
     readCSV(template as string, templateDir)
       .then((sheet) => {
-        const stored = sheetService.addSheet(sheet);
-        redirectToSheet(stored);
+        redirectToSheet(sheet);
       })
       .catch((err: Error) => {
-        // TODO: [Assignment 1] an error occurred. Respond
-        //       with an HTTP error status. You may assume
-        //       the only possible error is that the file
-        //       was not found.
         res.status(404).send(`Error: file not found`);
       });
   }
 
-  function redirectToSheet(sheet: WithId<Sheet>) {
-    res.redirect(`/app/${sheet.id}`)
+  function redirectToSheet(sheet: Sheet) {
+     fetch(`http://${computeHost}:${computePort}/api/sheets`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(sheet),
+    })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Failed to create sheet: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then((createdSheet) => {
+      res.redirect(`/app/${createdSheet.id}`);
+    })
+    .catch((err: Error) => {
+      console.log("Could not create sheet:", err);
+      res.status(500).send("Error: could not create sheet");
+    });
   }
 });
 
-app.get("/app/:id", (req: Request, res: Response) => {
-  //        ==== Assignment 1 ===
-  // TODO: Declare the variable `id`. Initialize it to the
-  //       string which occurred in place of `:id` in the URL.
-  //
-  // const id = ...
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-
-  // TODO: Using `id`, get the corresponding sheet from the
-  //       sheetService
-  //
-  const sheet = sheetService.getSheetById(id);
-  if (sheet === undefined){
-    res.status(404).send("Error: Sheet not found")
-  }else{
-    const html = viewSheet(sheet);
-    res.status(200).send(html);
-  }
-});
 
 // Start the server
-
-// TODO: [Assignment 4] Save the return value of `app.listen`
-//   in a variable called `server`. You will need this to
-//   set up websockets, below
-
-app.listen(port, () => {
+const server = app.listen(port, () => {
   const showServerLocMsg : string = 
   `Server listening at port ${port} at IPv4 0.0.0.0`;
   console.log( showServerLocMsg );  
 });
+websockets(server, wsServer(computeHost, parseInt(computePort)));
 
-// TODO: [Assignment 4] Enable websockets on the HTTP server
-//    by calling `websockets` with two inputs: (1) `server` (defined
-//    above) and (2) the result of calling `wsServer` on 'sheetService'.
