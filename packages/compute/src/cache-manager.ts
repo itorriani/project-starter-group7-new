@@ -68,7 +68,11 @@ export class CacheManager {
         //       which need to be converted to Values. You've done this
         //       several times before...
         //
-        const values: Sparse<Value> = {}; // <-- replace this
+        const values: Sparse<Value> = Object.fromEntries(
+          Object.entries(patch).map(([key, sv]) => [key, Value.fromJSON(sv)])
+);
+
+        
 
         // TODO: [Assignment 8] Update the cell values
         //        (in the local cache only!) using values from the patch
@@ -77,6 +81,10 @@ export class CacheManager {
 
         // the compute service has its own caching going on,
         // which we need to keep in sync :(
+
+        this.sheetCache.updateLocalValues(sheetId, values);
+
+
         this.computeSvc.updateCache(sheetId, values);
         break;
       }
@@ -107,10 +115,18 @@ export class CacheManager {
   updateRemoteValues(sheetId: string, patch: Sparse<Value>) {
     // TODO: [Assignment 8] send an "UPDATE_VALUES" message, using
     //       the mqueue client interface.
+
+      const msg: MessageFromClient = ["UPDATE_VALUES", sheetId, patch];
+      this.client.sendMsg(JSON.stringify(msg));
   }
 
   updateRemoteFormulas(sheetId: string, patch: Sparse<string>) {
     // TODO: [Assignment 8] send an "UPDATE_FORMULAS" message, using
     //       the mqueue client interface.
+
+      const msg: MessageFromClient = ["UPDATE_VALUES", sheetId, patch];
+      this.client.sendMsg(JSON.stringify(msg));
+
+
   }
 }
