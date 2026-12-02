@@ -1,6 +1,13 @@
 import express, { Request, Router } from "express";
+// TODO: [Assignment 8] add the following import:
+//
+//    import { LoadBalancer } from "./lb.ts";
 
-function createProxy(targetHost: string, targetPort: number) {
+function createProxy(
+  targetHost: string, targetPort: number
+  // TODO: [Assignment 8] replace the host and port parameters
+  //      with a single one, a LoadBalancer
+) {
 
   // ======== Assignment 7 ========
   //
@@ -11,6 +18,12 @@ function createProxy(targetHost: string, targetPort: number) {
   // There are three routes to implement below.
 
   function fetchFromTarget(req: Request): Promise<Response> {
+    // TODO: [Assignment 8] Determine `targetHost` and
+    //      targetPort by calling the load balancer's `chooseTarget`
+    //      method
+    //
+    // const targetHost = ...;
+    // const targetPort = ...;
     const url = `http://${targetHost}:${targetPort}${req.originalUrl}`;
 
     console.log("Proxy request:", url);

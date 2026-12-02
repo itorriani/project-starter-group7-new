@@ -70,7 +70,31 @@ export class FormulaSheetService implements SheetService {
     const changes = this.basicSvc.updateSheetValues(id, patch);
     if (!changes) return undefined;
     if ("formulas" in changes) return changes; // already parsed out
-    return splitChanges(changes);
+    return this.splitChanges(id, changes);
+  }
+
+  splitChanges(
+    id: string,
+    changes: Sparse<Value>
+  ): { values: Sparse<Value>, formulas: Sparse<string> } {
+    const values: Sparse<Value> = {};
+    const formulas: Sparse<string> = {}
+
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value.toString().startsWith("=")) {
+        const formula = value.toString().slice(1);
+        formulas[key as RCKey] = formula;
+      } else {
+        values[key as RCKey] = value;
+        // remove formula if cell was previously a formula:
+        const ref = parseKey(key as RCKey);
+        const previously = this.basicSvc.getCellValue(id, ref);
+        if (previously?.toString().startsWith("="))
+          formulas[key as RCKey] = "";
+      }
+    });
+
+    return { values, formulas };
   }
 }
 
@@ -94,24 +118,4 @@ function extractFormulas(
   });
 
   return formulas;
-}
-
-function splitChanges(
-  changes: Sparse<Value>
-): { values: Sparse<Value>, formulas: Sparse<string> } {
-  const values: Sparse<Value> = {};
-  const formulas: Sparse<string> = {}
-
-  Object.entries(changes).forEach(([key, value]) => {
-    if (value.toString().startsWith("=")) {
-      const formula = value.toString().slice(1);
-      formulas[key as RCKey] = formula;
-    } else {
-      values[key as RCKey] = value;
-      // safe, but only necessary if cell was previously a formula
-      formulas[key as RCKey] = "";
-    }
-  });
-
-  return { values, formulas };
 }

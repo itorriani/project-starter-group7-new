@@ -16,13 +16,15 @@
     "dev": "nodemon",
     "build": "npx tsc -b && echo Done",
     "start": "node -r source-map-support/register dist/index.js",
+    "start-2": "cross-env COMPUTE_PORT=3004 npm run start",
     "check": "npx tsc -noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@poly-sheets/types": "^1.0.0",
     "@poly-sheets/formula": "^1.0.0",
-    "express": "^5.2.1"
+    "@poly-sheets/types": "^1.0.0",
+    "express": "^5.2.1",
+    "mqueue": "^1.0.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6"

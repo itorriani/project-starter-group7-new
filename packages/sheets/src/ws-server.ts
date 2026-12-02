@@ -1,12 +1,34 @@
 import { ClientMessage, SerializedValue, ServerMessage, Sparse, Value } from "@poly-sheets/types";
 import { Connection, sendMessage } from "./websockets.ts";
+import { SheetService } from "sheet-svc";
+// TODO: [Assignment 6] Add this import:
+//
+// import { ComputeService } from "compute-svc";
 
-function createServer(computeHost: string, computePort: number) {
+function createServer(
+  svc: SheetService
+
+  // ======== Assignment 6 ========
+  // TODO: add a second parameter of type ComputeService
+
+  // ======== Assignment 7 =======
+  // TODO: replace the two parameters with the following:
+  //
+  // host: string, port: number
+
+) {
 
   const subscribedRows: WeakMap<Connection, number> = new WeakMap();
 
   return function handler(msg: ClientMessage, source: Connection, peers: Connection[]) {
     const sheetId = source.channel;
+
+    // ========= Assignment 8 ========
+    // TODO: get the host and port to use for the next request by calling
+    //        `lb.chooseTarget()`
+    //
+    // const {host, port} = ...
+
 
     switch (msg[0]) {
       case "PATCH_CELL_DATA": {
