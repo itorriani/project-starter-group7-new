@@ -3,6 +3,8 @@ import {
   SerializedValue, Sheet, Sparse, Value, WithId
 } from "@poly-sheets/types";
 import { InMemorySheetService } from "sheet-svc";
+import { CacheManager } from "./cache-manager.ts";
+
 
 // SheetCache is used to maintain cached sheets
 // in the memory of the compute service. The
@@ -29,7 +31,13 @@ export class SheetCache extends InMemorySheetService {
 
     // TODO: [Assignment 8] call `subscribeSheet` on
     //        the cache manager (if not null)
+
+    this.manager.subscribeSheet(id);
+
   }
+
+  
+
 
   // ======== Assignment 8 ========
   //
@@ -51,6 +59,11 @@ export class SheetCache extends InMemorySheetService {
     //
     // this.manager...
 
+    this.manager.updateRemoteValues(id)
+
+
+
+
     return this.updateLocalValues(id, patch)
   }
 
@@ -64,7 +77,11 @@ export class SheetCache extends InMemorySheetService {
     //
     // this.manager...
 
+    return this.updateRemoteFormulas(id, patch)
+
     return this.updateLocalFormulas(id, patch)
+
+    
   }
 
   // ======== Assignment 8 ========
@@ -84,6 +101,10 @@ export class SheetCache extends InMemorySheetService {
     //         can access the method by using `super` instead of `this`
     //
     // return ...;
+
+    return super.updateSheetValues(id, values)
+
+
   }
 
   updateLocalFormulas(id: string, formulas: Sparse<string>) {
@@ -95,6 +116,9 @@ export class SheetCache extends InMemorySheetService {
       //        `sheets.formulas`. (Hint: you've written this
       //        code already in `updatesheetValuesRemote` below.
       //        Find that code and move it here.)
+
+
+      
 
     }
 
