@@ -18,7 +18,7 @@
 		"build:compute-svc": "npm run -w compute-svc build",
 		"build:sheets": "npm run -w sheets build",
 		"build:svelte-client": "npm run -w svelte-client build",
-		"build:mqueue": "npm run -w compute-svc build",
+		"build:mqueue": "npm run -w mqueue build",
 		"build:storage": "npm run -w storage build",
 		"build:compute": "npm run -w compute build",
 		"start:standalone": "npm run build:sheets && npm run -w sheets start",

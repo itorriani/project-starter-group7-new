@@ -4,6 +4,9 @@ import fs from "node:fs/promises";
 import { Sheet, WithId, newSheet } from "@poly-sheets/types";
 import apiProxy from "./proxy.ts"
 import { readCSV } from "./csv.ts";
+import websockets from "./websockets.ts";
+import wsServer from "./ws-server.ts";
+import { LoadBalancer } from "./lb.ts";
 
 // TODO: [Assignment 2] add this import:
 //
@@ -34,6 +37,10 @@ const computePort2 = parseInt(process.env.COMPUTE_PORT_2 || "3004");
 //     configuration object.
 //
 // const computeLB = new LoadBalancer(...);
+const computeLB = new LoadBalancer([
+  { host: computeHost1, port: computePort1 },
+  { host: computeHost2, port: computePort2 },
+]);
 
 const useSPA = !!process.env.STATIC;
 const publicDir = path.resolve("public");
@@ -67,6 +74,7 @@ app.use(express.urlencoded()); // for parsing application/x-www-form-urlencoded
 //       line to proxy those to the compute service
 //
 // app.use("/api", apiProxy(computeHost, parseInt(computePort)));
+app.use("/api", apiProxy(computeLB));
 
 if (useSPA) {
   // Explicitly send public/index.html for /, regardless of STATIC value
@@ -102,7 +110,7 @@ app.post("/app", (req: Request, res: Response) => {
       });
   }
 
-  function redirectToSheet(sheet: WithId<Sheet>) {
+  function redirectToSheet(sheet: Sheet) {
 
     // TODO: [Assignment 7]
     //       Change this function so it takes a 'Sheet', not a 'WithID<Sheet>'.
@@ -118,7 +126,26 @@ app.post("/app", (req: Request, res: Response) => {
     //       Move the following line to inside the `.then()` and
     //       edit it to use the id from the response.
 
-    res.redirect(`/app/${sheet.id}`)
+    const { host, port } = computeLB.chooseTarget();
+    const url = `http://${host}:${port}/api/sheets`;
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sheet),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Compute service returned ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((json: { id: string }) => {
+        res.redirect(`/app/${json.id}`);
+      })
+      .catch((err: Error) => {
+        console.log("Error creating sheet:", err);
+        res.status(500).send(`Error: could not create sheet`);
+      });
   }
 });
 
@@ -156,7 +183,7 @@ const server = app.listen(port, () => {
   `Server listening at port ${port} at IPv4 0.0.0.0`;
   console.log( showServerLocMsg );  
 });
-websockets(server, wsServer(computeHost, parseInt(computePort)));
+websockets(server, wsServer(computeLB));
 
 
 // TODO: [Assignment 7] Update the above wsServer to pass it

@@ -94,7 +94,7 @@ export class CacheManager {
         // TODO: [Assignment 8] Update the formulas
         //        (in the local cache only!) using strings from the patch
         //
-        // this.sheetCache...
+        this.sheetCache.updateLocalFormulas(sheetId, patch);
 
         // the compute service has its own caching going on,
         // which we need to keep in sync :(
@@ -124,7 +124,7 @@ export class CacheManager {
     // TODO: [Assignment 8] send an "UPDATE_FORMULAS" message, using
     //       the mqueue client interface.
 
-      const msg: MessageFromClient = ["UPDATE_VALUES", sheetId, patch];
+      const msg: MessageFromClient = ["UPDATE_FORMULAS", sheetId, patch];
       this.client.sendMsg(JSON.stringify(msg));
 
 

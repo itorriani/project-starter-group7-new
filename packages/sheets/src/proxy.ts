@@ -2,13 +2,11 @@ import express, { Request, Router } from "express";
 // TODO: [Assignment 8] add the following import:
 //
 //    import { LoadBalancer } from "./lb.ts";
+import { LoadBalancer } from "./lb.ts";
 
-function createProxy(
-  targetHost: string, targetPort: number
-  // TODO: [Assignment 8] replace the host and port parameters
-  //      with a single one, a LoadBalancer
-) {
-
+// TODO: [Assignment 8] replace the host and port parameters
+//      with a single one, a LoadBalancer
+function createProxy(lb: LoadBalancer) {
   // ======== Assignment 7 ========
   //
   // Use the following function to implement a router which
@@ -24,6 +22,7 @@ function createProxy(
     //
     // const targetHost = ...;
     // const targetPort = ...;
+    const { host: targetHost, port: targetPort } = lb.chooseTarget();
     const url = `http://${targetHost}:${targetPort}${req.originalUrl}`;
 
     console.log("Proxy request:", url);
@@ -31,8 +30,9 @@ function createProxy(
     return fetch(url, {
       method: req.method,
       headers: Object.entries(req.headers)
-        .map(([k, v]) => [k, typeof v === "undefined" ? "" : v.toString()]),
-      body: req.body
+        .filter(([key]) => key !== "host" && key !== "content-length")
+        .map(([k, v]): [string, string] => [k, typeof v === "undefined" ? "" : v.toString()]),
+      body: req.body === undefined ? undefined : JSON.stringify(req.body)
     });
   }
 
