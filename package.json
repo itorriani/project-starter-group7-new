@@ -28,9 +28,14 @@
 		"start:compute": "npm run build:compute && npm run -w compute start",
 		"start:compute-2": "npm run build:compute && npm run -w compute start-2",
 		"realclean": "rm -rf node_modules package-lock.json packages/*/dist",
-		"test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npx playwright test",
+    "test:interactive": "npx playwright test --ui"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.6",
+    "cross-env": "^10.1.0",
     "nodemon": "^3.1.14",
     "source-map-support": "^0.5.21",
     "typescript": "^6.0.3",
